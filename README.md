@@ -70,22 +70,34 @@ cd Movie-recomendation-system
 2. **Crie um ambiente virtual**
 ```bash
 python -m venv venv
-source venv/bin/activate  # No Windows: venv\Scripts\activate
+
+# Windows PowerShell:
+venv\Scripts\Activate.ps1
+# ou se der erro de execução:
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+venv\Scripts\Activate.ps1
+
+# Windows Command Prompt:
+venv\Scripts\activate.bat
+
+# Linux/Mac:
+source venv/bin/activate
 ```
 
-3. **Instale as dependências**
+3. **Instale as dependências (versões compatíveis)**
 ```bash
-pip install -r requirements.txt
+pip install pandas==1.1.5 numpy==1.19.5 scikit-learn==0.24.2 streamlit requests nltk matplotlib
 ```
 
-4. **Execute o treinamento do modelo** (se necessário)
+4. **Execute o treinamento do modelo**
 ```bash
-jupyter notebook "recommender System.ipynb"
+python train_model.py
 ```
 
 5. **Execute a aplicação**
 ```bash
-streamlit run app.py
+streamlit run app_simple.py
+# ou use o script: run_app.bat (Windows) / ./run_app.sh (Linux/Mac)
 ```
 
 ### Opção 2: Docker (Recomendado)
@@ -101,7 +113,17 @@ cd Movie-recomendation-system
 docker-compose up --build
 ```
 
-A aplicação estará disponível em `http://localhost:8501`
+**Ou teste com scripts automáticos:**
+```bash
+# Linux/Mac
+chmod +x test-docker.sh
+./test-docker.sh
+
+# Windows
+test-docker.bat
+```
+
+A aplicação estará disponível em `http://localhost:8501` (docker-compose) ou `http://localhost:8503` (script de teste)
 
 ## 🎮 Uso
 
@@ -261,6 +283,72 @@ Para ajustar o modelo, modifique no notebook:
 - **API Rate Limit**: A API do TMDB tem limite de requisições
 - **Filmes Não Encontrados**: Alguns filmes podem não ter poster disponível
 - **Performance**: Carregamento inicial pode ser lento devido ao tamanho dos arquivos pickle
+
+## 🔧 Troubleshooting
+
+### Problemas com Ambiente Virtual no Windows
+
+**Erro: `activate` não é reconhecido**
+```powershell
+# Solução 1: Use o caminho completo
+venv\Scripts\Activate.ps1
+
+# Solução 2: Se der erro de política de execução
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+venv\Scripts\Activate.ps1
+
+# Solução 3: Use Command Prompt ao invés do PowerShell
+cmd
+venv\Scripts\activate.bat
+```
+
+**Erro: `conda activate env` não funciona**
+```powershell
+# O projeto não usa conda, use o ambiente virtual Python padrão:
+venv\Scripts\Activate.ps1
+# ou execute diretamente sem ativar:
+.\env\python.exe -m streamlit run app_simple.py
+```
+
+### Problemas com Pandas/Pickle
+
+**Erro: `No module named 'pandas.core.indexes.numeric'`**
+
+Este erro ocorre devido à incompatibilidade entre versões do pandas usadas para criar e carregar arquivos pickle. Soluções:
+
+1. **Usar pd.read_pickle() em vez de pickle.load()**:
+   ```python
+   # Em vez de:
+   import pickle
+   with open('arquivo.pkl', 'rb') as f:
+       dados = pickle.load(f)
+   
+   # Use:
+   import pandas as pd
+   dados = pd.read_pickle('arquivo.pkl')
+   ```
+
+2. **Instalar versão específica compatível**:
+   ```bash
+   pip install pandas==1.3.5 numpy==1.19.5 scikit-learn==0.24.2
+   ```
+
+3. **Executar o script train_model_simple.py** que gera arquivos compatíveis:
+   ```bash
+   python train_model_simple.py
+   ```
+
+### Execução Rápida (sem ativar ambiente)
+
+Se tiver problemas com ambiente virtual:
+```powershell
+# Windows - execute diretamente do ambiente existente:
+.\env\python.exe train_model.py
+.\env\python.exe -m streamlit run app_simple.py
+
+# Ou use os scripts prontos:
+run_app.bat
+```
 
 ## 🚀 Próximas Funcionalidades
 

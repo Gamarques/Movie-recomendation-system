@@ -169,11 +169,12 @@ def main():
     # Save model
     print("💾 Salvando modelo...")
     try:
-        with open('artifacts/movie_list.pkl', 'wb') as f:
-            pickle.dump(new_df, f)
+        # Use pandas methods for better compatibility
+        new_df.to_pickle('artifacts/movie_list.pkl')
         
-        with open('artifacts/similarity.pkl', 'wb') as f:
-            pickle.dump(similarity, f)
+        # Convert similarity matrix to DataFrame for better pandas compatibility
+        similarity_df = pd.DataFrame(similarity)
+        similarity_df.to_pickle('artifacts/similarity.pkl')
         
         print("✅ Modelo salvo com sucesso!")
         print(f"   movie_list.pkl: {os.path.getsize('artifacts/movie_list.pkl') / 1024 / 1024:.2f} MB")

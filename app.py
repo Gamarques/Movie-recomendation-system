@@ -1,4 +1,4 @@
-import pickle 
+import pandas as pd
 import streamlit as st
 import requests
 import os
@@ -13,22 +13,16 @@ DEFAULT_POSTER = "https://via.placeholder.com/500x750/cccccc/ffffff?text=No+Post
 
 def fetch_poster(movie_id):
     """
-    Fetch movie poster from TMDB API with error handling and retry logic
-    
-    Args:
-        movie_id (int): TMDB movie ID
-    
-    Returns:
-        str: URL of the movie poster or default placeholder
+    Fetch movie poster from TMDB API with error handling
     """
     try:
         url = f"{TMDB_BASE_URL}{movie_id}?api_key={TMDB_API_KEY}&language=en-US"
         
         # Add timeout and retry logic
-        max_retries = 3
+        max_retries = 2
         for attempt in range(max_retries):
             try:
-                response = requests.get(url, timeout=10)
+                response = requests.get(url, timeout=5)
                 response.raise_for_status()
                 
                 data = response.json()
@@ -39,22 +33,17 @@ def fetch_poster(movie_id):
                 else:
                     return DEFAULT_POSTER
                     
-            except requests.exceptions.RequestException as e:
+            except requests.exceptions.RequestException:
                 if attempt == max_retries - 1:
-                    st.warning(f"Erro ao carregar poster: {str(e)}")
                     return DEFAULT_POSTER
-                time.sleep(1)  # Wait before retry
+                time.sleep(0.5)  # Wait before retry
                 
-    except Exception as e:
-        st.error(f"Erro inesperado ao buscar poster: {str(e)}")
+    except Exception:
         return DEFAULT_POSTER
 
 def load_data():
     """
-    Load movie data and similarity matrix with error handling
-    
-    Returns:
-        tuple: (movies_df, similarity_matrix) or (None, None) if failed
+    Load movie data and similarity matrix with better error handling
     """
     try:
         artifacts_path = Path("artifacts")
@@ -62,37 +51,36 @@ def load_data():
         similarity_path = artifacts_path / "similarity.pkl"
         
         if not movie_list_path.exists() or not similarity_path.exists():
-            st.error("❌ Arquivos do modelo não encontrados. Execute o notebook de treinamento primeiro.")
+            st.error("❌ Model files not found. Please run the training notebook first.")
+            st.info("Run: `python train_model.py` to generate the model files.")
             return None, None
         
-        movies = pickle.load(open(movie_list_path, 'rb'))
-        similarity = pickle.load(open(similarity_path, 'rb'))
-        
-        st.success("✅ Modelo carregado com sucesso!")
-        return movies, similarity
+        # Load with error handling for different pandas versions
+        try:
+            movies = pd.read_pickle(movie_list_path)
+            similarity_df = pd.read_pickle(similarity_path)
+            # Convert back to numpy array for compatibility with existing code
+            similarity = similarity_df.values
+            return movies, similarity
+        except Exception as e:
+            st.error(f"❌ Error loading model files: {str(e)}")
+            st.info("The model files might be corrupted. Please retrain the model.")
+            return None, None
         
     except Exception as e:
-        st.error(f"❌ Erro ao carregar dados: {str(e)}")
+        st.error(f"❌ Unexpected error: {str(e)}")
         return None, None
 
 def recommend(movie, movies, similarity):
     """
-    Recommend movies based on similarity with improved error handling
-    
-    Args:
-        movie (str): Selected movie title
-        movies (pd.DataFrame): Movies dataframe
-        similarity (np.array): Similarity matrix
-    
-    Returns:
-        tuple: (recommended_names, recommended_posters)
+    Get movie recommendations
     """
     try:
         # Find movie in dataset
         movie_rows = movies[movies['title'] == movie]
         
         if len(movie_rows) == 0:
-            st.error(f"❌ Filme '{movie}' não encontrado no dataset.")
+            st.error(f"Movie '{movie}' not found in dataset.")
             return [], []
 
         index = movie_rows.index[0]
@@ -118,138 +106,51 @@ def recommend(movie, movies, similarity):
                 recommended_movies_name.append(movie_title)
                 recommended_movies_poster.append(poster_url)
                 
-            except Exception as e:
-                st.warning(f"Erro ao processar recomendação: {str(e)}")
+            except Exception:
                 continue
         
         return recommended_movies_name, recommended_movies_poster
         
     except Exception as e:
-        st.error(f"❌ Erro ao gerar recomendações: {str(e)}")
+        st.error(f"❌ Error generating recommendations: {str(e)}")
         return [], []
 
-def main():
-    """Main application function"""
-    
-    # Page configuration
-    st.set_page_config(
-        page_title="Sistema de Recomendação de Filmes",
-        page_icon="🎬",
-        layout="wide",
-        initial_sidebar_state="expanded"
-    )
-    
-    # Custom CSS for better styling
-    st.markdown("""
-    <style>
-    .main-header {
-        text-align: center;
-        color: #1f77b4;
-        font-size: 3rem;
-        margin-bottom: 2rem;
-    }
-    .movie-card {
-        text-align: center;
-        padding: 1rem;
-        border-radius: 10px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        margin: 1rem 0;
-    }
-    .stSelectbox > div > div > select {
-        font-size: 1.1rem;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-    
-    # Header
-    st.markdown('<h1 class="main-header">🎬 Sistema de Recomendação de Filmes</h1>', unsafe_allow_html=True)
-    st.markdown("---")
-    
-    # Sidebar with information
-    with st.sidebar:
-        st.header("ℹ️ Sobre o Sistema")
-        st.write("""
-        Este sistema utiliza Machine Learning para recomendar filmes 
-        baseado em características como:
-        - Gêneros
-        - Palavras-chave  
-        - Elenco
-        - Diretor
-        - Sinopse
-        """)
-        
-        st.header("📊 Estatísticas")
-        
-    # Load data
-    with st.spinner("🔄 Carregando modelo..."):
-        movies, similarity = load_data()
-    
-    if movies is None or similarity is None:
-        st.stop()
-    
-    # Update sidebar statistics
-    with st.sidebar:
-        st.metric("Total de Filmes", len(movies))
-        st.metric("Dimensões da Matriz", f"{similarity.shape[0]} x {similarity.shape[1]}")
-    
-    # Movie selection
-    st.subheader("🔍 Selecione um Filme")
-    
-    movie_list = sorted(movies['title'].values)
-    selected_movie = st.selectbox(
-        'Digite ou selecione um filme para obter recomendações:',
-        movie_list,
-        help="Comece a digitar para filtrar os filmes"
-    )
-    
-    # Show selected movie info
-    if selected_movie:
-        selected_movie_info = movies[movies['title'] == selected_movie].iloc[0]
-        
-        col1, col2 = st.columns([1, 3])
-        with col1:
-            poster_url = fetch_poster(selected_movie_info['movie_id'])
-            st.image(poster_url, width=200, caption=selected_movie)
-        
-        with col2:
-            st.write(f"**Filme selecionado:** {selected_movie}")
-            st.write(f"**ID TMDB:** {selected_movie_info['movie_id']}")
-    
-    # Recommendation button
-    if st.button('🎯 Obter Recomendações', type="primary", use_container_width=True):
-        with st.spinner("🔄 Gerando recomendações..."):
-            recommended_names, recommended_posters = recommend(selected_movie, movies, similarity)
-        
-        if recommended_names:
-            st.subheader("🎬 Filmes Recomendados")
-            st.markdown("---")
-            
-            # Display recommendations in columns
-            cols = st.columns(5)
-            
-            for idx, (col, name, poster) in enumerate(zip(cols, recommended_names, recommended_posters)):
-                with col:
-                    st.markdown(f'<div class="movie-card">', unsafe_allow_html=True)
-                    st.image(poster, use_column_width=True)
-                    st.write(f"**{name}**")
-                    
-                    # Add rating or additional info if available
-                    movie_info = movies[movies['title'] == name]
-                    if not movie_info.empty:
-                        st.write(f"ID: {movie_info.iloc[0]['movie_id']}")
-                    
-                    st.markdown('</div>', unsafe_allow_html=True)
-        else:
-            st.warning("⚠️ Não foi possível gerar recomendações para este filme.")
-    
-    # Footer
-    st.markdown("---")
-    st.markdown("""
-    <div style='text-align: center; color: #666; margin-top: 2rem;'>
-        <p>🎬 Sistema de Recomendação de Filmes | Powered by Machine Learning</p>
-        <p>Dados: TMDB | Algoritmo: Similaridade Coseno</p>
-    </div>
-    """, unsafe_allow_html=True)
+# Main application
+st.header("🎬 Movie Recommendation System Using Machine Learning")
 
-if __name__ == "__main__":
-    main()
+# Load data
+movies, similarity = load_data()
+
+if movies is None or similarity is None:
+    st.stop()
+
+movie_list = movies['title'].values
+selected_movie = st.selectbox(
+    'Select a movie or type the title to get a recommendation',
+    movie_list
+)
+
+if st.button('Show Recommendation'):
+    with st.spinner('Generating recommendations...'):
+        recommended_movie_names, recommended_movie_posters = recommend(selected_movie, movies, similarity)
+    
+    if recommended_movie_names:
+        col1, col2, col3, col4, col5 = st.columns(5)
+        
+        with col1:
+            st.text(recommended_movie_names[0])
+            st.image(recommended_movie_posters[0])
+        with col2:
+            st.text(recommended_movie_names[1])
+            st.image(recommended_movie_posters[1])
+        with col3:
+            st.text(recommended_movie_names[2])
+            st.image(recommended_movie_posters[2])
+        with col4:
+            st.text(recommended_movie_names[3])
+            st.image(recommended_movie_posters[3])
+        with col5:
+            st.text(recommended_movie_names[4])
+            st.image(recommended_movie_posters[4])
+    else:
+        st.warning("⚠️ Could not generate recommendations for this movie.")
