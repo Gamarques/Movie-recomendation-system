@@ -1,0 +1,17 @@
+# Render Configuration
+# https://render.com
+
+services:
+  - type: web
+    name: movie-recommender
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: nova-branch
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: TMDB_API_KEY
+        sync: false  # Set manually in Render dashboard
+      - key: PORT
+        value: 8501
+    healthCheckPath: /_stcore/health

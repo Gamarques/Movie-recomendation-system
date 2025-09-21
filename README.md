@@ -294,6 +294,83 @@ Contribuições são sempre bem-vindas! Siga estes passos:
 
 ---
 
+## 🌐 Deploy em Produção
+
+### 🏆 **Streamlit Cloud (Recomendado - Gratuito)**
+
+1. **Faça push do código para GitHub**
+2. **Acesse [share.streamlit.io](https://share.streamlit.io)**
+3. **Conecte com GitHub e selecione este repositório**
+4. **Configure as variáveis de ambiente:**
+   - Vá em "Advanced settings"
+   - Cole o conteúdo de `.streamlit/secrets.toml` na seção "Secrets"
+5. **Deploy automático!** 🚀
+
+**URL exemplo:** `https://username-movie-recommendation-system-app-xxxx.streamlit.app`
+
+### 🚂 **Railway**
+
+```bash
+# 1. Instale Railway CLI
+npm install -g @railway/cli
+
+# 2. Login e deploy
+railway login
+railway init
+railway up
+```
+
+**Configurar variáveis:**
+- `TMDB_API_KEY`: Sua chave da API
+- `PORT`: 8501
+
+### 🔴 **Render**
+
+1. **Conecte com GitHub em [render.com](https://render.com)**
+2. **Selecione "Web Service"**
+3. **Configure:**
+   - Build Command: `pip install -r requirements.txt`
+   - Start Command: `streamlit run app.py --server.port $PORT --server.address 0.0.0.0`
+4. **Adicione variável `TMDB_API_KEY`**
+
+### 🐳 **Docker (Qualquer provedor)**
+
+```bash
+# Build e run localmente
+docker build -t movie-recommender .
+docker run -p 8501:8501 -e TMDB_API_KEY=sua_chave movie-recommender
+
+# Deploy para qualquer provedor que suporte Docker
+```
+
+### ⚡ **Vercel (Interface apenas)**
+
+```bash
+# Instale Vercel CLI
+npm i -g vercel
+
+# Deploy
+vercel --prod
+```
+
+---
+
+## 🔧 Configuração de Produção
+
+### Variáveis de Ambiente Necessárias:
+- `TMDB_API_KEY`: Sua chave da API do TMDb
+- `PORT`: Porta do servidor (padrão: 8501)
+- `ENVIRONMENT`: "production" para otimizações
+
+### Arquivos de Configuração:
+- `.streamlit/config.toml`: Configurações do Streamlit
+- `railway.toml`: Railway
+- `render.yaml`: Render
+- `vercel.json`: Vercel
+- `Dockerfile`: Container Docker
+
+---
+
 ## 📄 Licença
 
 Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
