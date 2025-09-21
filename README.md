@@ -51,6 +51,22 @@ Este é um sistema de recomendação de filmes desenvolvido com **Streamlit** qu
 - Python 3.8 ou superior
 - Pip (gerenciador de pacotes Python)
 - Conta no [TMDb](https://www.themoviedb.org/) para obter API key
+- **Git LFS** (para arquivos de modelo grandes) - [Instalar Git LFS](https://git-lfs.github.com/)
+
+### ⚠️ **Importante: Modelos de Machine Learning**
+
+Os modelos (`movie_list.pkl` e `similarity.pkl`) são arquivos grandes (>100MB) e são gerenciados via **Git LFS**. 
+
+**Se você clonou o repositório e os modelos não baixaram automaticamente:**
+
+```bash
+# Baixar modelos via Git LFS
+git lfs pull
+
+# Ou execute o script de download
+./download_models.sh    # Linux/Mac
+download_models.bat     # Windows
+```
 
 ### Método 1: Instalação Local
 
@@ -58,6 +74,9 @@ Este é um sistema de recomendação de filmes desenvolvido com **Streamlit** qu
 # Clone o repositório
 git clone https://github.com/Gamarques/Movie-recomendation-system.git
 cd Movie-recomendation-system
+
+# Baixar modelos (se necessário)
+git lfs pull
 
 # Crie um ambiente virtual (recomendado)
 python -m venv venv

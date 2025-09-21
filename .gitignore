@@ -82,3 +82,7 @@ Thumbs.db
 
 # Docker
 .dockerignore
+
+# Large model files (use Git LFS or download separately)
+# artifacts/similarity.pkl
+# artifacts/movie_list.pkl
