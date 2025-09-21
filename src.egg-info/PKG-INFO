@@ -1,9 +1,18 @@
-Metadata-Version: 2.1
+Metadata-Version: 2.4
 Name: src
 Version: 0.0.1
 Summary: A package for movies recommendation
 Author-email: gabrielgamarques1@gmail.com
-Requires-Python: >=3.7
+Requires-Python: >=3.8
 Description-Content-Type: text/markdown
+Requires-Dist: streamlit
+Requires-Dist: pandas
+Requires-Dist: requests
+Dynamic: author-email
+Dynamic: description
+Dynamic: description-content-type
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary
 
 Movies recommender system
